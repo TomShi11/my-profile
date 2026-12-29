@@ -1,512 +1,1551 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tom Shi | 11s.space</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🪐</text></svg>">
-    
-    <!-- 核心库 -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/globe.gl"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tom Shi — 11s.space</title>
+  <meta name="description" content="Tom Shi personal space on 11s.space. Exploring the boundaries between physics and code." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%231d2530'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%23eef2f7' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%234c82d6'/%3E%3C/svg%3E" />
 
-    <style>
-        :root {
-            --bg: #000000;
-            --text: #f0f0f0;
-            --accent: #bf5af2; /* Neon Purple */
-            --accent-glow: rgba(191, 90, 242, 0.4);
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('profile-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', saved);
         }
+      } catch (e) {}
+    })();
+  </script>
 
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        
-        body {
-            background: var(--bg);
-            color: var(--text);
-            font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, sans-serif;
-            overflow-x: hidden;
-            cursor: none; /* 隐藏默认鼠标，使用自定义光标 */
-        }
+  <!-- Core libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/globe.gl"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
 
-        /* 自定义光标 */
-        #cursor {
-            position: fixed; top: 0; left: 0; width: 20px; height: 20px;
-            border: 1px solid var(--text); border-radius: 50%; pointer-events: none;
-            z-index: 9999; transform: translate(-50%, -50%); transition: width 0.3s, height 0.3s, background 0.3s;
-            mix-blend-mode: difference;
-        }
-        #cursor.hover { width: 50px; height: 50px; background: var(--text); opacity: 0.8; border: none; }
+  <style>
+    :root {
+      color-scheme: light dark;
 
-        /* 背景地球容器 */
-        #globe-container {
-            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-            z-index: 0; opacity: 0; transition: opacity 2s ease;
-        }
+      /* Neutral OKLCH paper & ink (250 deg cool-slate anchor, zero purple/cyan slop) */
+      --color-paper: oklch(96.8% 0.004 250);
+      --color-paper-2: oklch(93.8% 0.005 250);
+      --color-paper-3: oklch(90.5% 0.007 250);
+      --color-ink: oklch(18% 0.012 250);
+      --color-ink-2: oklch(38% 0.012 250);
+      --color-muted: oklch(52% 0.01 250);
+      --color-rule: oklch(84% 0.008 250);
+      --color-rule-soft: oklch(89% 0.006 250);
 
-        /* 滚动内容层 */
-        .scrolly-container {
-            position: relative; z-index: 10;
-            pointer-events: none; /* 让鼠标事件穿透到地球 */
-        }
+      /* Single restrained accent (< 5% viewport footprint) */
+      --color-accent: oklch(54% 0.16 252);
+      --color-accent-hi: oklch(48% 0.17 252);
+      --color-accent-ink: oklch(98.5% 0.003 250);
+      --color-accent-soft: oklch(54% 0.16 252 / 0.12);
+      --color-focus: oklch(52% 0.18 252);
+      --color-ok: oklch(49% 0.14 148);
 
-        section {
-            height: 100vh; width: 100%;
-            display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
-            padding: 0 10vw;
-            pointer-events: auto; /* 恢复文字交互 */
-        }
+      /* Neutral architectural daylight lightfall */
+      --daylight-veil: linear-gradient(
+        142deg,
+        oklch(100% 0 0 / 0.68) 0%,
+        oklch(96.8% 0.004 250 / 0) 44%,
+        oklch(87% 0.01 250 / 0.34) 100%
+      );
+      --daylight-grid: oklch(22% 0.01 250 / 0.032);
+      --globe-scrim: radial-gradient(
+        circle at 72% 48%,
+        oklch(96.8% 0.004 250 / 0.06) 0%,
+        oklch(96.8% 0.004 250 / 0.58) 56%,
+        oklch(96.8% 0.004 250 / 0.88) 100%
+      );
 
-        /* 1. Hero Section */
-        .hero h1 {
-            font-size: 8vw; line-height: 0.9; font-weight: 800; letter-spacing: -0.03em;
-            mix-blend-mode: overlay; opacity: 0; transform: translateY(50px);
-        }
-        .hero p {
-            font-size: 1.5rem; margin-top: 20px; opacity: 0; color: #888;
-            font-weight: 300; letter-spacing: 0.05em;
-        }
+      /* Clear Optical Liquid Glass (low opacity, 135 deg Fresnel rim) */
+      --glass-bg: linear-gradient(
+        152deg,
+        oklch(100% 0 0 / 0.52) 0%,
+        oklch(99% 0.002 250 / 0.20) 54%,
+        oklch(100% 0 0 / 0.36) 100%
+      );
+      --glass-bg-hover: linear-gradient(
+        152deg,
+        oklch(100% 0 0 / 0.66) 0%,
+        oklch(99% 0.002 250 / 0.32) 54%,
+        oklch(100% 0 0 / 0.48) 100%
+      );
+      --glass-panel-bg: linear-gradient(
+        158deg,
+        oklch(100% 0 0 / 0.64) 0%,
+        oklch(98% 0.003 250 / 0.38) 54%,
+        oklch(99% 0.002 250 / 0.52) 100%
+      );
+      --glass-rim: linear-gradient(
+        135deg,
+        oklch(100% 0 0 / 0.95) 0%,
+        oklch(100% 0 0 / 0.28) 36%,
+        oklch(100% 0 0 / 0.08) 64%,
+        oklch(100% 0 0 / 0.62) 100%
+      );
+      --glass-blur: blur(18px) saturate(1.45) contrast(1.02);
+      --glass-shadow:
+        inset 0 1px 0.75px oklch(100% 0 0 / 0.85),
+        inset 0 -1px 1px oklch(22% 0.01 250 / 0.06),
+        0 0 0 0.5px oklch(22% 0.01 250 / 0.11),
+        0 10px 24px -8px oklch(22% 0.015 250 / 0.14),
+        0 2px 5px -1px oklch(22% 0.01 250 / 0.06);
 
-        /* 2. Intro Section */
-        .intro-text {
-            font-size: 3rem; line-height: 1.4; max-width: 800px;
-            font-weight: 600; color: #fff;
-        }
-        .highlight { color: var(--accent); display: inline-block; position: relative; }
-        
-        /* 3. Schrödinger Box */
-        .quantum-section { align-items: center; text-align: center; }
-        .cube-container {
-            width: 200px; height: 200px; position: relative; perspective: 1000px; cursor: pointer;
-        }
-        .cube {
-            width: 100%; height: 100%; position: absolute; transform-style: preserve-3d;
-            animation: rotate 10s infinite linear; transition: 0.5s;
-        }
-        .cube-face {
-            position: absolute; width: 200px; height: 200px;
-            border: 1px solid var(--accent); background: rgba(191,90,242,0.05);
-            display: flex; align-items: center; justify-content: center; font-size: 40px; color: var(--accent);
-            box-shadow: 0 0 20px var(--accent-glow); backdrop-filter: blur(2px);
-        }
-        .cube-face:nth-child(1) { transform: rotateY(0deg) translateZ(100px); }
-        .cube-face:nth-child(2) { transform: rotateY(90deg) translateZ(100px); }
-        .cube-face:nth-child(3) { transform: rotateY(180deg) translateZ(100px); }
-        .cube-face:nth-child(4) { transform: rotateY(-90deg) translateZ(100px); }
-        .cube-face:nth-child(5) { transform: rotateX(90deg) translateZ(100px); }
-        .cube-face:nth-child(6) { transform: rotateX(-90deg) translateZ(100px); }
+      /* Translucent primary glass capsule */
+      --glass-primary-bg: linear-gradient(
+        165deg,
+        oklch(59% 0.16 252 / 0.84) 0%,
+        oklch(52% 0.17 252 / 0.76) 54%,
+        oklch(48% 0.17 252 / 0.86) 100%
+      );
+      --glass-primary-rim: linear-gradient(
+        135deg,
+        oklch(100% 0 0 / 0.78) 0%,
+        oklch(90% 0.04 252 / 0.28) 40%,
+        oklch(100% 0 0 / 0.10) 68%,
+        oklch(88% 0.05 252 / 0.48) 100%
+      );
+      --glass-primary-shadow:
+        inset 0 1.25px 1px oklch(100% 0 0 / 0.50),
+        inset 0 -1.25px 1.5px oklch(24% 0.08 252 / 0.24),
+        0 0 0 0.5px oklch(44% 0.15 252 / 0.35),
+        0 10px 22px -6px oklch(48% 0.15 252 / 0.32);
 
-        @keyframes rotate { 100% { transform: rotateX(360deg) rotateY(360deg); } }
-        
-        .quantum-text {
-            margin-top: 40px; min-height: 60px; font-size: 1.2rem; color: #aaa;
-            max-width: 600px; opacity: 0; transition: 0.5s;
-        }
+      /* Optical glass prism cube */
+      --prism-face-bg: linear-gradient(
+        142deg,
+        oklch(100% 0 0 / 0.46) 0%,
+        oklch(97% 0.005 250 / 0.14) 55%,
+        oklch(100% 0 0 / 0.28) 100%
+      );
+      --prism-face-border: oklch(100% 0 0 / 0.75);
+      --prism-face-shadow:
+        inset 0 1px 0 oklch(100% 0 0 / 0.85),
+        0 0 0 0.5px oklch(22% 0.01 250 / 0.16),
+        0 14px 28px -12px oklch(22% 0.015 250 / 0.18);
 
-        /* 4. Contact & Footer */
-        .contact-links { display: flex; gap: 40px; margin-top: 40px; }
-        .link-item {
-            color: #fff; text-decoration: none; font-size: 1.2rem;
-            position: relative; opacity: 0.6; transition: 0.3s;
-        }
-        .link-item:hover { opacity: 1; text-shadow: 0 0 10px rgba(255,255,255,0.5); }
-        .link-item::after {
-            content: ''; position: absolute; bottom: -5px; left: 0; width: 0%; height: 1px;
-            background: var(--accent); transition: 0.3s;
-        }
-        .link-item:hover::after { width: 100%; }
+      --glass-item-hover: oklch(22% 0.01 250 / 0.06);
+      --glass-specular: oklch(100% 0 0 / 0.72);
+      --glass-field-bg: oklch(100% 0 0 / 0.48);
+      --glass-field-focus: oklch(100% 0 0 / 0.80);
+      --msg-ai-bg: oklch(22% 0.01 250 / 0.06);
 
-        /* UI Elements */
-        .hud {
-            position: fixed; top: 30px; right: 30px; z-index: 100;
-            display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
-            font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--accent);
-        }
-        .hud-item { opacity: 0.7; display: flex; align-items: center; gap: 8px; }
-        .blink { animation: blink 2s infinite; }
-        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Segoe UI", system-ui, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-        /* AI Chat Overlay */
-        .ai-trigger {
-            position: fixed; bottom: 40px; right: 40px; width: 60px; height: 60px;
-            background: rgba(255,255,255,0.1); backdrop-filter: blur(10px);
-            border: 1px solid rgba(255,255,255,0.2); border-radius: 50%;
-            display: flex; align-items: center; justify-content: center;
-            cursor: pointer; z-index: 90; transition: 0.3s;
-        }
-        .ai-trigger:hover { background: var(--accent); transform: scale(1.1); border-color: var(--accent); }
-        .ai-panel {
-            position: fixed; bottom: 110px; right: 40px; width: 350px; height: 500px;
-            background: rgba(10,10,10,0.8); backdrop-filter: blur(20px);
-            border: 1px solid rgba(255,255,255,0.1); border-radius: 20px;
-            z-index: 90; transform-origin: bottom right; transform: scale(0); opacity: 0;
-            transition: 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-            display: flex; flex-direction: column; overflow: hidden;
-        }
-        .ai-panel.open { transform: scale(1); opacity: 1; }
-        
-        .chat-header { padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 14px; font-weight: 600; display: flex; justify-content: space-between; }
-        .chat-body { flex: 1; padding: 15px; overflow-y: auto; font-size: 14px; display: flex; flex-direction: column; gap: 12px; }
-        .chat-input-area { padding: 15px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; gap: 10px; }
-        .chat-input { flex: 1; background: rgba(255,255,255,0.05); border: none; color: #fff; padding: 10px; border-radius: 8px; outline: none; }
-        .msg { padding: 8px 12px; border-radius: 12px; max-width: 85%; line-height: 1.4; }
-        .msg.user { align-self: flex-end; background: var(--accent); color: #000; }
-        .msg.ai { align-self: flex-start; background: rgba(255,255,255,0.1); color: #ddd; }
+      --radius-sm: 10px;
+      --radius-md: 18px;
+      --radius-lg: 24px;
+      --radius-pill: 999px;
+    }
 
-        @media (max-width: 768px) {
-            .hero h1 { font-size: 15vw; }
-            .intro-text { font-size: 1.8rem; }
-            .ai-panel { width: 90%; right: 5%; bottom: 100px; height: 60vh; }
-            #cursor { display: none; } /* 移动端禁用光标 */
-        }
-    </style>
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+
+        --color-paper: oklch(14% 0.008 250);
+        --color-paper-2: oklch(17.5% 0.009 250);
+        --color-paper-3: oklch(21% 0.01 250);
+        --color-ink: oklch(94% 0.006 250);
+        --color-ink-2: oklch(74% 0.008 250);
+        --color-muted: oklch(58% 0.008 250);
+        --color-rule: oklch(29% 0.01 250);
+        --color-rule-soft: oklch(24% 0.009 250);
+
+        --color-accent: oklch(64% 0.14 252);
+        --color-accent-hi: oklch(69% 0.14 252);
+        --color-accent-ink: oklch(99% 0.003 250);
+        --color-accent-soft: oklch(64% 0.14 252 / 0.18);
+        --color-focus: oklch(68% 0.15 252);
+        --color-ok: oklch(72% 0.14 148);
+
+        --daylight-veil: linear-gradient(
+          142deg,
+          oklch(26% 0.012 250 / 0.55) 0%,
+          oklch(14% 0.008 250 / 0) 46%,
+          oklch(9% 0.006 250 / 0.45) 100%
+        );
+        --daylight-grid: oklch(94% 0.006 250 / 0.036);
+        --globe-scrim: radial-gradient(
+          circle at 72% 48%,
+          oklch(14% 0.008 250 / 0.08) 0%,
+          oklch(14% 0.008 250 / 0.52) 56%,
+          oklch(14% 0.008 250 / 0.86) 100%
+        );
+
+        --glass-bg: linear-gradient(
+          152deg,
+          oklch(100% 0 0 / 0.12) 0%,
+          oklch(100% 0 0 / 0.04) 54%,
+          oklch(100% 0 0 / 0.08) 100%
+        );
+        --glass-bg-hover: linear-gradient(
+          152deg,
+          oklch(100% 0 0 / 0.18) 0%,
+          oklch(100% 0 0 / 0.07) 54%,
+          oklch(100% 0 0 / 0.12) 100%
+        );
+        --glass-panel-bg: linear-gradient(
+          158deg,
+          oklch(18% 0.01 250 / 0.72) 0%,
+          oklch(15% 0.008 250 / 0.56) 54%,
+          oklch(17% 0.009 250 / 0.66) 100%
+        );
+        --glass-rim: linear-gradient(
+          135deg,
+          oklch(100% 0 0 / 0.42) 0%,
+          oklch(100% 0 0 / 0.12) 36%,
+          oklch(100% 0 0 / 0.04) 64%,
+          oklch(100% 0 0 / 0.24) 100%
+        );
+        --glass-blur: blur(20px) saturate(1.4) brightness(1.06);
+        --glass-shadow:
+          inset 0 1px 0.75px oklch(100% 0 0 / 0.22),
+          inset 0 -1px 1px oklch(0% 0 0 / 0.28),
+          0 0 0 0.5px oklch(0% 0 0 / 0.42),
+          0 10px 24px -8px oklch(0% 0 0 / 0.46);
+
+        --glass-primary-bg: linear-gradient(
+          165deg,
+          oklch(65% 0.14 252 / 0.80) 0%,
+          oklch(58% 0.15 252 / 0.70) 54%,
+          oklch(54% 0.15 252 / 0.82) 100%
+        );
+        --glass-primary-rim: linear-gradient(
+          135deg,
+          oklch(100% 0 0 / 0.56) 0%,
+          oklch(86% 0.04 252 / 0.20) 40%,
+          oklch(100% 0 0 / 0.06) 68%,
+          oklch(82% 0.05 252 / 0.36) 100%
+        );
+        --glass-primary-shadow:
+          inset 0 1px 0.75px oklch(100% 0 0 / 0.36),
+          inset 0 -1.25px 1.5px oklch(18% 0.06 252 / 0.36),
+          0 0 0 0.5px oklch(68% 0.12 252 / 0.28),
+          0 10px 22px -6px oklch(0% 0 0 / 0.48);
+
+        --prism-face-bg: linear-gradient(
+          142deg,
+          oklch(100% 0 0 / 0.14) 0%,
+          oklch(100% 0 0 / 0.04) 55%,
+          oklch(100% 0 0 / 0.09) 100%
+        );
+        --prism-face-border: oklch(100% 0 0 / 0.30);
+        --prism-face-shadow:
+          inset 0 1px 0 oklch(100% 0 0 / 0.28),
+          0 0 0 0.5px oklch(0% 0 0 / 0.42),
+          0 14px 28px -12px oklch(0% 0 0 / 0.50);
+
+        --glass-item-hover: oklch(100% 0 0 / 0.10);
+        --glass-specular: oklch(100% 0 0 / 0.22);
+        --glass-field-bg: oklch(100% 0 0 / 0.06);
+        --glass-field-focus: oklch(100% 0 0 / 0.11);
+        --msg-ai-bg: oklch(100% 0 0 / 0.08);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+
+      --color-paper: oklch(14% 0.008 250);
+      --color-paper-2: oklch(17.5% 0.009 250);
+      --color-paper-3: oklch(21% 0.01 250);
+      --color-ink: oklch(94% 0.006 250);
+      --color-ink-2: oklch(74% 0.008 250);
+      --color-muted: oklch(58% 0.008 250);
+      --color-rule: oklch(29% 0.01 250);
+      --color-rule-soft: oklch(24% 0.009 250);
+
+      --color-accent: oklch(64% 0.14 252);
+      --color-accent-hi: oklch(69% 0.14 252);
+      --color-accent-ink: oklch(99% 0.003 250);
+      --color-accent-soft: oklch(64% 0.14 252 / 0.18);
+      --color-focus: oklch(68% 0.15 252);
+      --color-ok: oklch(72% 0.14 148);
+
+      --daylight-veil: linear-gradient(
+        142deg,
+        oklch(26% 0.012 250 / 0.55) 0%,
+        oklch(14% 0.008 250 / 0) 46%,
+        oklch(9% 0.006 250 / 0.45) 100%
+      );
+      --daylight-grid: oklch(94% 0.006 250 / 0.036);
+      --globe-scrim: radial-gradient(
+        circle at 72% 48%,
+        oklch(14% 0.008 250 / 0.08) 0%,
+        oklch(14% 0.008 250 / 0.52) 56%,
+        oklch(14% 0.008 250 / 0.86) 100%
+      );
+
+      --glass-bg: linear-gradient(
+        152deg,
+        oklch(100% 0 0 / 0.12) 0%,
+        oklch(100% 0 0 / 0.04) 54%,
+        oklch(100% 0 0 / 0.08) 100%
+      );
+      --glass-bg-hover: linear-gradient(
+        152deg,
+        oklch(100% 0 0 / 0.18) 0%,
+        oklch(100% 0 0 / 0.07) 54%,
+        oklch(100% 0 0 / 0.12) 100%
+      );
+      --glass-panel-bg: linear-gradient(
+        158deg,
+        oklch(18% 0.01 250 / 0.72) 0%,
+        oklch(15% 0.008 250 / 0.56) 54%,
+        oklch(17% 0.009 250 / 0.66) 100%
+      );
+      --glass-rim: linear-gradient(
+        135deg,
+        oklch(100% 0 0 / 0.42) 0%,
+        oklch(100% 0 0 / 0.12) 36%,
+        oklch(100% 0 0 / 0.04) 64%,
+        oklch(100% 0 0 / 0.24) 100%
+      );
+      --glass-blur: blur(20px) saturate(1.4) brightness(1.06);
+      --glass-shadow:
+        inset 0 1px 0.75px oklch(100% 0 0 / 0.22),
+        inset 0 -1px 1px oklch(0% 0 0 / 0.28),
+        0 0 0 0.5px oklch(0% 0 0 / 0.42),
+        0 10px 24px -8px oklch(0% 0 0 / 0.46);
+
+      --glass-primary-bg: linear-gradient(
+        165deg,
+        oklch(65% 0.14 252 / 0.80) 0%,
+        oklch(58% 0.15 252 / 0.70) 54%,
+        oklch(54% 0.15 252 / 0.82) 100%
+      );
+      --glass-primary-rim: linear-gradient(
+        135deg,
+        oklch(100% 0 0 / 0.56) 0%,
+        oklch(86% 0.04 252 / 0.20) 40%,
+        oklch(100% 0 0 / 0.06) 68%,
+        oklch(82% 0.05 252 / 0.36) 100%
+      );
+      --glass-primary-shadow:
+        inset 0 1px 0.75px oklch(100% 0 0 / 0.36),
+        inset 0 -1.25px 1.5px oklch(18% 0.06 252 / 0.36),
+        0 0 0 0.5px oklch(68% 0.12 252 / 0.28),
+        0 10px 22px -6px oklch(0% 0 0 / 0.48);
+
+      --prism-face-bg: linear-gradient(
+        142deg,
+        oklch(100% 0 0 / 0.14) 0%,
+        oklch(100% 0 0 / 0.04) 55%,
+        oklch(100% 0 0 / 0.09) 100%
+      );
+      --prism-face-border: oklch(100% 0 0 / 0.30);
+      --prism-face-shadow:
+        inset 0 1px 0 oklch(100% 0 0 / 0.28),
+        0 0 0 0.5px oklch(0% 0 0 / 0.42),
+        0 14px 28px -12px oklch(0% 0 0 / 0.50);
+
+      --glass-item-hover: oklch(100% 0 0 / 0.10);
+      --glass-specular: oklch(100% 0 0 / 0.22);
+      --glass-field-bg: oklch(100% 0 0 / 0.06);
+      --glass-field-focus: oklch(100% 0 0 / 0.11);
+      --msg-ai-bg: oklch(100% 0 0 / 0.08);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: clip;
+    }
+
+    body {
+      overflow-x: clip;
+      min-height: 100vh;
+      background-color: var(--color-paper);
+      color: var(--color-ink);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Instant focus-visible ring */
+    a:focus-visible,
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--color-focus);
+      outline-offset: 2px;
+    }
+
+    /* Optical daylight plane */
+    .optical-ground {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        var(--daylight-veil),
+        linear-gradient(to right, var(--daylight-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--daylight-grid) 1px, transparent 1px);
+      background-size: 100% 100%, 40px 40px, 40px 40px;
+    }
+
+    #globe-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      opacity: 0;
+      transition: opacity 1.1s ease;
+    }
+
+    .globe-scrim {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background: var(--globe-scrim);
+    }
+
+    /* Clear Optical Liquid Glass surface */
+    .lg-surface {
+      position: relative;
+      isolation: isolate;
+      background: var(--glass-bg);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      box-shadow: var(--glass-shadow);
+      transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 160ms ease, background 180ms ease;
+    }
+
+    .lg-surface::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: var(--glass-rim);
+      -webkit-mask: linear-gradient(var(--color-ink) 0 0) content-box, linear-gradient(var(--color-ink) 0 0);
+      -webkit-mask-composite: xor;
+      mask: linear-gradient(var(--color-ink) 0 0) content-box, linear-gradient(var(--color-ink) 0 0);
+      mask-composite: exclude;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .lg-surface[data-lg-specular]::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(
+        180px circle at var(--lg-mx, -200px) var(--lg-my, -200px),
+        var(--glass-specular),
+        transparent 68%
+      );
+      opacity: 0;
+      transition: opacity 180ms ease;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .lg-surface[data-lg-specular]:hover::after {
+      opacity: 0.45;
+    }
+
+    .lg-btn-primary {
+      position: relative;
+      isolation: isolate;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 22px;
+      border: 0;
+      border-radius: var(--radius-pill);
+      background: var(--glass-primary-bg);
+      color: var(--color-accent-ink);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      box-shadow: var(--glass-primary-shadow);
+      transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 160ms ease;
+    }
+
+    .lg-btn-primary::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: var(--glass-primary-rim);
+      -webkit-mask: linear-gradient(var(--color-ink) 0 0) content-box, linear-gradient(var(--color-ink) 0 0);
+      -webkit-mask-composite: xor;
+      mask: linear-gradient(var(--color-ink) 0 0) content-box, linear-gradient(var(--color-ink) 0 0);
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    .lg-btn-primary:hover {
+      transform: translateY(-1px);
+    }
+
+    .lg-btn-primary:active {
+      transform: scale(0.985);
+    }
+
+    .lg-btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border: 0;
+      border-radius: var(--radius-pill);
+      color: var(--color-ink);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .lg-btn-ghost:hover {
+      background: var(--glass-bg-hover);
+      transform: translateY(-1px);
+    }
+
+    /* Floating capsule top bar */
+    .top-bar-wrap {
+      position: fixed;
+      top: 18px;
+      inset-inline: 0;
+      z-index: 40;
+      padding-inline: 20px;
+      pointer-events: none;
+    }
+
+    .top-bar {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 8px 10px 8px 18px;
+      border-radius: var(--radius-pill);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      pointer-events: auto;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--color-ink);
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: var(--color-ink);
+      color: var(--color-paper);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .top-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .top-nav a {
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      color: var(--color-ink-2);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: background 150ms ease, color 150ms ease;
+    }
+
+    .top-nav a:hover {
+      background: var(--glass-item-hover);
+      color: var(--color-ink);
+    }
+
+    .top-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      background: var(--glass-item-hover);
+      color: var(--color-ink-2);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      max-width: 190px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .theme-btn {
+      width: 34px;
+      height: 34px;
+      border: 0;
+      border-radius: var(--radius-pill);
+      background: transparent;
+      color: var(--color-ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 150ms ease, transform 150ms ease;
+    }
+
+    .theme-btn:hover {
+      background: var(--glass-item-hover);
+    }
+
+    /* Main scrolling content */
+    .scrolly-container {
+      position: relative;
+      z-index: 10;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    section {
+      min-height: 82vh;
+      padding: 120px 0 72px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    /* 1. Hero */
+    .hero {
+      min-height: 92vh;
+      padding-top: 136px;
+    }
+
+    .hero-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+      gap: 48px;
+      align-items: end;
+    }
+
+    .hero h1 {
+      font-size: clamp(44px, 7.2vw, 84px);
+      line-height: 1.02;
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      color: var(--color-ink);
+      text-wrap: balance;
+      overflow-wrap: break-word;
+      min-width: 0;
+    }
+
+    .hero-lede {
+      margin-top: 20px;
+      max-width: 48ch;
+      font-size: 18px;
+      line-height: 1.65;
+      color: var(--color-ink-2);
+      text-wrap: pretty;
+    }
+
+    .hero-actions {
+      margin-top: 32px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .telemetry-list {
+      border-top: 1px solid var(--color-rule);
+      padding-top: 18px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .telemetry-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--color-rule-soft);
+    }
+
+    .telemetry-row dt {
+      font-size: 13px;
+      color: var(--color-muted);
+    }
+
+    .telemetry-row dd {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--color-ink);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    /* 2. Philosophy */
+    .intro {
+      border-top: 1px solid var(--color-rule);
+    }
+
+    .intro-text {
+      max-width: 24ch;
+      font-size: clamp(28px, 4.2vw, 46px);
+      line-height: 1.32;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      color: var(--color-ink);
+      text-wrap: balance;
+    }
+
+    .highlight {
+      color: var(--color-accent);
+    }
+
+    .intro-note {
+      margin-top: 28px;
+      max-width: 58ch;
+      font-size: 16px;
+      line-height: 1.7;
+      color: var(--color-ink-2);
+      text-wrap: pretty;
+    }
+
+    /* 3. Quantum Experiment */
+    .quantum-section {
+      border-top: 1px solid var(--color-rule);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 56px;
+      align-items: center;
+    }
+
+    .section-heading {
+      font-size: clamp(26px, 3.2vw, 38px);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--color-ink);
+      text-wrap: balance;
+    }
+
+    .section-copy {
+      margin-top: 14px;
+      max-width: 52ch;
+      font-size: 16px;
+      color: var(--color-ink-2);
+      text-wrap: pretty;
+    }
+
+    .quantum-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 36px 0;
+    }
+
+    .cube-container {
+      width: 184px;
+      height: 184px;
+      position: relative;
+      perspective: 960px;
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+    }
+
+    .cube {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      inset: 0;
+      transform-style: preserve-3d;
+      animation: rotate-prism 16s infinite linear;
+    }
+
+    .cube-face {
+      position: absolute;
+      inset: 0;
+      background: var(--prism-face-bg);
+      border: 1px solid var(--prism-face-border);
+      box-shadow: var(--prism-face-shadow);
+      backdrop-filter: blur(8px) saturate(1.35);
+      -webkit-backdrop-filter: blur(8px) saturate(1.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 500;
+      color: var(--color-ink);
+    }
+
+    .cube-face:nth-child(1) { transform: rotateY(0deg) translateZ(92px); }
+    .cube-face:nth-child(2) { transform: rotateY(90deg) translateZ(92px); }
+    .cube-face:nth-child(3) { transform: rotateY(180deg) translateZ(92px); }
+    .cube-face:nth-child(4) { transform: rotateY(-90deg) translateZ(92px); }
+    .cube-face:nth-child(5) { transform: rotateX(90deg) translateZ(92px); }
+    .cube-face:nth-child(6) { transform: rotateX(-90deg) translateZ(92px); }
+
+    @keyframes rotate-prism {
+      from { transform: rotateX(18deg) rotateY(0deg); }
+      to { transform: rotateX(378deg) rotateY(360deg); }
+    }
+
+    .quantum-output {
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px solid var(--color-rule-soft);
+      min-height: 64px;
+      font-size: 17px;
+      line-height: 1.65;
+      color: var(--color-ink);
+      max-width: 52ch;
+      transition: opacity 260ms ease;
+    }
+
+    .quantum-output.accented {
+      color: var(--color-accent);
+    }
+
+    /* 4. Contact & Footer */
+    .contact {
+      min-height: 60vh;
+      border-top: 1px solid var(--color-rule);
+      justify-content: space-between;
+      gap: 48px;
+      padding-bottom: 40px;
+    }
+
+    .contact-top {
+      width: 100%;
+    }
+
+    .contact-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 28px;
+    }
+
+    .site-footer {
+      width: 100%;
+      padding-top: 24px;
+      border-top: 1px solid var(--color-rule-soft);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--color-muted);
+    }
+
+    /* Floating AI Trigger & Panel */
+    .ai-trigger {
+      position: fixed;
+      right: 28px;
+      bottom: 28px;
+      height: 48px;
+      padding: 0 18px;
+      border: 0;
+      border-radius: var(--radius-pill);
+      color: var(--color-ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      z-index: 60;
+    }
+
+    .ai-trigger:hover {
+      background: var(--glass-bg-hover);
+      transform: translateY(-2px);
+    }
+
+    .ai-panel {
+      position: fixed;
+      right: 28px;
+      bottom: 88px;
+      width: 368px;
+      max-width: calc(100vw - 32px);
+      height: 490px;
+      max-height: calc(100vh - 130px);
+      border-radius: var(--radius-lg);
+      background: var(--glass-panel-bg);
+      z-index: 60;
+      transform-origin: bottom right;
+      transform: scale(0.94) translateY(10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 180ms ease;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .ai-panel.open {
+      transform: scale(1) translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .chat-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--color-rule-soft);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--color-ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .chat-close {
+      width: 28px;
+      height: 28px;
+      border: 0;
+      border-radius: var(--radius-pill);
+      background: transparent;
+      color: var(--color-ink-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .chat-close:hover {
+      background: var(--glass-item-hover);
+      color: var(--color-ink);
+    }
+
+    .chat-body {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      font-size: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .chat-input-area {
+      padding: 12px;
+      border-top: 1px solid var(--color-rule-soft);
+      display: flex;
+      gap: 8px;
+    }
+
+    .chat-input {
+      flex: 1;
+      min-width: 0;
+      background: var(--glass-field-bg);
+      border: 1px solid var(--color-rule);
+      color: var(--color-ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      padding: 9px 12px;
+      border-radius: var(--radius-pill);
+    }
+
+    .chat-input:focus {
+      background: var(--glass-field-focus);
+      border-color: var(--color-accent);
+    }
+
+    .chat-send {
+      padding: 0 14px;
+      border: 0;
+      border-radius: var(--radius-pill);
+      background: var(--glass-primary-bg);
+      color: var(--color-accent-ink);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .msg {
+      padding: 9px 13px;
+      border-radius: 14px;
+      max-width: 86%;
+      line-height: 1.5;
+      overflow-wrap: break-word;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: var(--color-accent);
+      color: var(--color-accent-ink);
+    }
+
+    .msg.ai {
+      align-self: flex-start;
+      background: var(--msg-ai-bg);
+      color: var(--color-ink);
+    }
+
+    @media (max-width: 860px) {
+      .hero-grid,
+      .quantum-section {
+        grid-template-columns: 1fr;
+        gap: 32px;
+      }
+      .top-nav {
+        display: none;
+      }
+      .hud-chip {
+        display: none;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .top-bar-wrap {
+        top: 12px;
+        padding-inline: 12px;
+      }
+      .scrolly-container {
+        padding: 0 18px;
+      }
+      section {
+        min-height: auto;
+        padding: 96px 0 56px;
+      }
+      .hero {
+        min-height: 84vh;
+        padding-top: 108px;
+      }
+      .ai-trigger {
+        right: 16px;
+        bottom: 16px;
+      }
+      .ai-panel {
+        right: 16px;
+        bottom: 74px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      .cube {
+        animation: none;
+        transform: rotateX(22deg) rotateY(-28deg);
+      }
+      .lg-surface,
+      .lg-btn-primary,
+      .ai-panel,
+      #globe-container,
+      .quantum-output {
+        transition: none;
+      }
+      .lg-surface[data-lg-specular]::after {
+        display: none;
+      }
+    }
+  </style>
 </head>
 <body>
+  <div class="optical-ground" aria-hidden="true"></div>
+  <div id="globe-container" aria-hidden="true"></div>
+  <div class="globe-scrim" aria-hidden="true"></div>
 
-    <div id="cursor"></div>
+  <!-- Floating Optical Glass Navigation & Telemetry -->
+  <div class="top-bar-wrap">
+    <header class="top-bar lg-surface" data-lg-specular>
+      <a href="#hero" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+            <circle cx="8" cy="8" r="5" />
+          </svg>
+        </span>
+        <span>Tom Shi</span>
+      </a>
 
-    <!-- 背景地球 -->
-    <div id="globe-container"></div>
+      <nav class="top-nav" aria-label="Primary">
+        <a href="#philosophy">Philosophy</a>
+        <a href="#quantum">Quantum</a>
+        <a href="#contact">Connect</a>
+      </nav>
 
-    <!-- HUD -->
-    <div class="hud">
-        <div class="hud-item"><span class="blink">●</span> LIVE SYSTEM</div>
-        <div class="hud-item" id="loc-display">LOCATING...</div>
-        <div class="hud-item" id="ai-model-display">AI: INIT</div>
-    </div>
+      <div class="top-meta">
+        <span class="hud-chip" id="loc-display">Locating</span>
+        <span class="hud-chip" id="ai-model-display">AI Init</span>
+        <button type="button" class="theme-btn" id="theme-toggle" aria-label="Toggle color theme" title="Toggle theme">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-5.4-5.4c0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1Z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+  </div>
 
-    <!-- 滚动内容 -->
-    <div class="scrolly-container">
-        
-        <!-- Section 1: Hero -->
-        <section class="hero" id="hero">
-            <h1 class="reveal-text">TOM SHI<br>11s.SPACE</h1>
-            <p class="reveal-text">Developer. Thinker. Explorer.</p>
-        </section>
-
-        <!-- Section 2: Intro -->
-        <section class="intro">
-            <div class="intro-text reveal-text">
-                I explore the boundaries between <span class="highlight">Physics</span> and <span class="highlight">Code</span>.
-                <br><br>
-                Searching for poetry in algorithms and certainty in a quantum world.
-            </div>
-        </section>
-
-        <!-- Section 3: Quantum Experiment -->
-        <section class="quantum-section">
-            <div class="cube-container" onclick="openBox()">
-                <div class="cube">
-                    <div class="cube-face">⚛️</div>
-                    <div class="cube-face">📦</div>
-                    <div class="cube-face">🐱</div>
-                    <div class="cube-face">?</div>
-                    <div class="cube-face">0</div>
-                    <div class="cube-face">1</div>
-                </div>
-            </div>
-            <div class="quantum-text" id="quantum-text">Click the cube to collapse the wave function.</div>
-        </section>
-
-        <!-- Section 4: Contact -->
-        <section class="contact">
-            <h2 style="font-size: 3rem; margin-bottom: 20px;">Connect.</h2>
-            <div class="contact-links">
-                <a href="mailto:tom11s@outlook.com" class="link-item">Email</a>
-                <a href="https://www.instagram.com/tom.11s" target="_blank" class="link-item">Instagram</a>
-                <a href="#" class="link-item">GitHub</a>
-            </div>
-            <footer style="position: absolute; bottom: 30px; font-size: 12px; color: #444;">
-                &copy; 2026 Tom Shi. All rights reserved.
-            </footer>
-        </section>
-    </div>
-
-    <!-- AI Chat -->
-    <div class="ai-trigger" onclick="toggleChat()"><i class="bi bi-stars" style="font-size: 24px; color: #fff;"></i></div>
-    <div class="ai-panel" id="chat-panel">
-        <div class="chat-header">
-            <span>Tom's Digital Twin</span>
-            <i class="bi bi-x-lg" style="cursor: pointer;" onclick="toggleChat()"></i>
+  <main class="scrolly-container">
+    <!-- Section 1: Hero -->
+    <section class="hero" id="hero">
+      <div class="hero-grid">
+        <div>
+          <h1 class="reveal-text">Tom Shi<br />11s.space</h1>
+          <p class="hero-lede reveal-text">
+            Developer, thinker, and explorer. Building restrained software at the intersection of physics, systems, and human tools.
+          </p>
+          <div class="hero-actions">
+            <button type="button" class="lg-btn-primary" onclick="toggleChat()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
+              </svg>
+              <span>Ask Digital Twin</span>
+            </button>
+            <a href="#quantum" class="lg-btn-ghost lg-surface" data-lg-specular>Open Wave Function</a>
+          </div>
         </div>
-        <div class="chat-body" id="chat-body">
-            <div class="msg ai">Hello. I am the AI construct of Tom. Ask me about physics, code, or the universe.</div>
-        </div>
-        <div class="chat-input-area">
-            <input type="text" class="chat-input" id="chat-input" placeholder="Type a message..." onkeypress="if(event.key==='Enter') sendChat()">
-        </div>
-    </div>
 
-    <script>
-        // --- 核心配置 ---
-        const CONFIG = {
-            supabaseUrl: 'https://fznfneqwxzuwtognuoeo.supabase.co',
-            supabaseKey: 'sb_publishable_UlNMDLt4OaYIX-_lCezGwA_8jIQLhFO',
-            profiles: {
-                gemini: {
-                    name: 'Gemini Pro',
-                    key: 'AIzaSyC9j7AL5vtuyEHfu5V69nVcyjVGZ5uHcUA', 
-                    url: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent'
-                },
-                siliconflow: {
-                    name: 'Qwen 2.5 (CN)',
-                    key: 'sk-lsjnmtotknlkcsqftmaznqcksfpzeuamuoodrwldbcersxal',
-                    url: 'https://api.siliconflow.cn/v1/chat/completions',
-                    model: 'Qwen/Qwen2.5-7B-Instruct'
-                }
+        <dl class="telemetry-list" aria-label="Live visitor telemetry">
+          <div class="telemetry-row">
+            <dt>Domain</dt>
+            <dd>11s.space</dd>
+          </div>
+          <div class="telemetry-row">
+            <dt>Visitor Region</dt>
+            <dd id="loc-detail">Resolving</dd>
+          </div>
+          <div class="telemetry-row">
+            <dt>Active Model</dt>
+            <dd id="ai-detail">Initializing</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- Section 2: Philosophy -->
+    <section class="intro" id="philosophy">
+      <p class="intro-text reveal-text">
+        I explore the boundaries between <span class="highlight">Physics</span> and <span class="highlight">Code</span>.
+      </p>
+      <p class="intro-note reveal-text">
+        Searching for poetry in algorithms and certainty in a quantum world. Every tool on 11s.space is built to stay quiet, fast, and honest.
+      </p>
+    </section>
+
+    <!-- Section 3: Quantum Experiment -->
+    <section class="quantum-section" id="quantum">
+      <div>
+        <h2 class="section-heading">Schrodinger Observation</h2>
+        <p class="section-copy">
+          Select the glass prism to sample a concise reflection on quantum mechanics, computation, or time from the active language model.
+        </p>
+        <div class="quantum-output" id="quantum-text">
+          Select the cube to collapse the wave function.
+        </div>
+      </div>
+
+      <div class="quantum-stage">
+        <button type="button" class="cube-container" onclick="openBox()" aria-label="Collapse wave function">
+          <span class="cube" aria-hidden="true">
+            <span class="cube-face">ψ</span>
+            <span class="cube-face">ħ</span>
+            <span class="cube-face">0</span>
+            <span class="cube-face">1</span>
+            <span class="cube-face">⟨⟩</span>
+            <span class="cube-face">?</span>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Section 4: Contact -->
+    <section class="contact" id="contact">
+      <div class="contact-top">
+        <h2 class="section-heading">Connect</h2>
+        <p class="section-copy">Direct channels for engineering, physics notes, and software built on 11s.space.</p>
+        <div class="contact-links">
+          <a href="mailto:tom11s@outlook.com" class="lg-btn-ghost lg-surface" data-lg-specular>Email</a>
+          <a href="https://github.com/TomShi11" target="_blank" rel="noopener noreferrer" class="lg-btn-ghost lg-surface" data-lg-specular>GitHub</a>
+          <a href="https://www.instagram.com/tom.11s" target="_blank" rel="noopener noreferrer" class="lg-btn-ghost lg-surface" data-lg-specular>Instagram</a>
+          <a href="https://download.11s.space" target="_blank" rel="noopener noreferrer" class="lg-btn-ghost lg-surface" data-lg-specular>Software</a>
+        </div>
+      </div>
+
+      <footer class="site-footer">
+        <span>&copy; 2026 Tom Shi. All rights reserved.</span>
+        <span>11s.space</span>
+      </footer>
+    </section>
+  </main>
+
+  <!-- Floating AI Trigger & Panel -->
+  <button type="button" class="ai-trigger lg-surface" data-lg-specular onclick="toggleChat()" aria-expanded="false" aria-controls="chat-panel" id="ai-trigger-btn">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
+    </svg>
+    <span>Digital Twin</span>
+  </button>
+
+  <aside class="ai-panel lg-surface" id="chat-panel" aria-label="Tom Digital Twin chat">
+    <div class="chat-header">
+      <span>Tom's Digital Twin</span>
+      <button type="button" class="chat-close" onclick="toggleChat()" aria-label="Close chat">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M18.3 5.71a1 1 0 0 0-1.41 0L12 10.59 7.11 5.7A1 1 0 1 0 5.7 7.11L10.59 12 5.7 16.89a1 1 0 1 0 1.41 1.41L12 13.41l4.89 4.89a1 1 0 0 0 1.41-1.41L13.41 12l4.89-4.89a1 1 0 0 0 0-1.4Z" />
+        </svg>
+      </button>
+    </div>
+    <div class="chat-body" id="chat-body">
+      <div class="msg ai">Hello. I am the AI construct of Tom. Ask me about physics, code, or the universe.</div>
+    </div>
+    <div class="chat-input-area">
+      <input type="text" class="chat-input" id="chat-input" placeholder="Type a message..." onkeydown="if(event.key==='Enter') sendChat()" />
+      <button type="button" class="chat-send" onclick="sendChat()">Send</button>
+    </div>
+  </aside>
+
+  <script>
+    const CONFIG = {
+      supabaseUrl: 'https://fznfneqwxzuwtognuoeo.supabase.co',
+      supabaseKey: 'sb_publishable_UlNMDLt4OaYIX-_lCezGwA_8jIQLhFO',
+      profiles: {
+        gemini: {
+          name: 'Gemini Pro',
+          key: 'AIzaSyC9j7AL5vtuyEHfu5V69nVcyjVGZ5uHcUA',
+          url: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent'
+        },
+        siliconflow: {
+          name: 'Qwen 2.5 (CN)',
+          key: 'sk-lsjnmtotknlkcsqftmaznqcksfpzeuamuoodrwldbcersxal',
+          url: 'https://api.siliconflow.cn/v1/chat/completions',
+          model: 'Qwen/Qwen2.5-7B-Instruct'
+        }
+      },
+      activeAI: null
+    };
+
+    const sb = supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey);
+
+    const CITY_COORDINATES = {
+      'Zhengzhou': { lat: 34.7466, lng: 113.6253 },
+      'Beijing': { lat: 39.9042, lng: 116.4074 },
+      'Shanghai': { lat: 31.2304, lng: 121.4737 },
+      'Singapore': { lat: 1.3521, lng: 103.8198 },
+      'New York': { lat: 40.7128, lng: -74.0060 },
+      'Tokyo': { lat: 35.6762, lng: 139.6503 }
+    };
+
+    let world = null;
+
+    function isDarkMode() {
+      const explicit = document.documentElement.getAttribute('data-theme');
+      if (explicit === 'dark') return true;
+      if (explicit === 'light') return false;
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+
+    function applyGlobeTheme() {
+      if (!world) return;
+      const dark = isDarkMode();
+      world
+        .globeImageUrl(dark
+          ? '//unpkg.com/three-globe/example/img/earth-night.jpg'
+          : '//unpkg.com/three-globe/example/img/earth-blue-marble.jpg')
+        .atmosphereColor(dark ? '#6d9be8' : '#8cb0e6')
+        .hexTopColor(() => (dark ? '#7aa6ee' : '#3a71c7'))
+        .hexSideColor(() => (dark ? 'rgba(122, 166, 238, 0.28)' : 'rgba(58, 113, 199, 0.24)'));
+    }
+
+    function initThemeToggle() {
+      const btn = document.getElementById('theme-toggle');
+      if (!btn) return;
+      btn.addEventListener('click', () => {
+        const next = isDarkMode() ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('profile-theme', next); } catch (e) {}
+        applyGlobeTheme();
+      });
+    }
+
+    function initSpecular() {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      document.querySelectorAll('[data-lg-specular]').forEach((el) => {
+        el.addEventListener('pointermove', (event) => {
+          const rect = el.getBoundingClientRect();
+          el.style.setProperty('--lg-mx', `${event.clientX - rect.left}px`);
+          el.style.setProperty('--lg-my', `${event.clientY - rect.top}px`);
+        });
+      });
+    }
+
+    window.addEventListener('load', async () => {
+      initThemeToggle();
+      initSpecular();
+      initAnimations();
+
+      CONFIG.activeAI = CONFIG.profiles.siliconflow;
+      updateHud('AI', CONFIG.activeAI.name);
+
+      await Promise.all([initGlobe(), locateUser()]);
+      const container = document.getElementById('globe-container');
+      if (container) container.style.opacity = '0.9';
+    });
+
+    async function initGlobe() {
+      const elem = document.getElementById('globe-container');
+      if (!elem || typeof Globe !== 'function') return;
+      world = Globe()(elem)
+        .backgroundColor('rgba(0,0,0,0)')
+        .atmosphereAltitude(0.14)
+        .pointAltitude(0.01)
+        .pointRadius(0.5);
+
+      applyGlobeTheme();
+
+      try {
+        const { data } = await sb.from('visitor_logs').select('location, lat, lng').limit(300);
+        if (data) {
+          const points = data.map((d) => {
+            if (d.lat && d.lng) return d;
+            for (const [city, coords] of Object.entries(CITY_COORDINATES)) {
+              if (d.location && d.location.includes(city)) return { ...d, ...coords };
+            }
+            return null;
+          }).filter(Boolean);
+
+          world.hexBinPointsData(points)
+            .hexBinPointLat((d) => d.lat)
+            .hexBinPointLng((d) => d.lng)
+            .hexBinResolution(4)
+            .hexAltitude(({ sumWeight }) => Math.log(sumWeight) * 0.08 + 0.05);
+        }
+      } catch (e) {}
+
+      world.controls().autoRotate = true;
+      world.controls().autoRotateSpeed = 0.45;
+      world.controls().enableZoom = false;
+    }
+
+    async function locateUser() {
+      let locData = null;
+
+      try {
+        const res = await fetch('https://ipwho.is/');
+        const data = await res.json();
+        if (data.success) locData = data;
+      } catch (e) {}
+
+      if (!locData) {
+        try {
+          const res = await fetch('https://api.db-ip.com/v2/free/self');
+          const data = await res.json();
+          locData = {
+            city: data.city,
+            country: data.countryName,
+            country_code: 'XX',
+            latitude: null,
+            longitude: null
+          };
+        } catch (e) {}
+      }
+
+      if (locData) {
+        const locLabel = `${locData.city || 'Unknown'}, ${locData.country || 'Earth'}`;
+        updateHud('LOC', locLabel);
+
+        if (world && locData.latitude && locData.longitude) {
+          world.pointOfView({ lat: locData.latitude, lng: locData.longitude, altitude: 2.0 }, 2000);
+          world.ringsData([{ lat: locData.latitude, lng: locData.longitude }])
+            .ringColor(() => '#3b82c4')
+            .ringMaxRadius(4.5)
+            .ringPropagationSpeed(1.8)
+            .ringRepeatPeriod(900);
+        }
+
+        const isForeign = locData.country_code !== 'CN' && locData.country_code !== 'XX';
+        const isProdDomain = window.location.hostname.includes('tomshi.online') || window.location.hostname.includes('11s.space');
+
+        if (isForeign && isProdDomain) {
+          CONFIG.activeAI = CONFIG.profiles.gemini;
+        } else {
+          CONFIG.activeAI = CONFIG.profiles.siliconflow;
+        }
+        updateHud('AI', CONFIG.activeAI.name);
+
+        logVisitor(locData);
+      }
+    }
+
+    async function logVisitor(data) {
+      try {
+        await sb.from('visitor_logs').insert({
+          ip: data.ip || 'Unknown',
+          location: `${data.city}, ${data.country}`,
+          lat: data.latitude,
+          lng: data.longitude,
+          device: navigator.userAgent
+        });
+      } catch (e) {}
+    }
+
+    function toggleChat() {
+      const panel = document.getElementById('chat-panel');
+      const trigger = document.getElementById('ai-trigger-btn');
+      const open = panel.classList.toggle('open');
+      if (trigger) trigger.setAttribute('aria-expanded', String(open));
+      if (open) {
+        const input = document.getElementById('chat-input');
+        if (input) input.focus();
+      }
+    }
+
+    async function sendChat() {
+      const input = document.getElementById('chat-input');
+      const body = document.getElementById('chat-body');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const userDiv = document.createElement('div');
+      userDiv.className = 'msg user';
+      userDiv.textContent = text;
+      body.appendChild(userDiv);
+      input.value = '';
+      body.scrollTop = body.scrollHeight;
+
+      const response = await callAI(text);
+      const aiDiv = document.createElement('div');
+      aiDiv.className = 'msg ai';
+      aiDiv.innerHTML = marked.parse(response);
+      body.appendChild(aiDiv);
+      body.scrollTop = body.scrollHeight;
+    }
+
+    async function callAI(prompt, retry = true) {
+      const profile = CONFIG.activeAI;
+      try {
+        let resultText;
+        if (profile.name.includes('Qwen')) {
+          const res = await fetch(profile.url, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${profile.key}`
             },
-            activeAI: null
-        };
-
-        const sb = supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey);
-        
-        // 坐标补全库 (修复历史数据)
-        const CITY_COORDINATES = {
-            "Zhengzhou": { lat: 34.7466, lng: 113.6253 }, "Beijing": { lat: 39.9042, lng: 116.4074 },
-            "Shanghai": { lat: 31.2304, lng: 121.4737 }, "Singapore": { lat: 1.3521, lng: 103.8198 },
-            "New York": { lat: 40.7128, lng: -74.0060 }, "Tokyo": { lat: 35.6762, lng: 139.6503 }
-        };
-
-        let world; 
-
-        // --- 初始化 ---
-        window.onload = async () => {
-            initCursor();
-            initAnimations();
-            
-            // 默认 AI 为 SiliconFlow (保底)
-            CONFIG.activeAI = CONFIG.profiles.siliconflow;
-            updateHud('AI', CONFIG.activeAI.name);
-
-            // 并行加载地球和定位
-            await Promise.all([initGlobe(), locateUser()]);
-            
-            // 页面入场
-            document.getElementById('globe-container').style.opacity = 1;
-            gsap.to(".reveal-text", { y: 0, opacity: 1, duration: 1.5, stagger: 0.2, ease: "power4.out" });
-        };
-
-        // --- 1. 3D 地球逻辑 ---
-        async function initGlobe() {
-            const elem = document.getElementById('globe-container');
-            world = Globe()
-                (elem)
-                .globeImageUrl('//unpkg.com/three-globe/example/img/earth-night.jpg')
-                .backgroundColor('rgba(0,0,0,0)')
-                .atmosphereColor('#bf5af2')
-                .atmosphereAltitude(0.15)
-                .pointAltitude(0.01)
-                .pointRadius(0.5);
-
-            // 获取历史数据
-            const { data } = await sb.from('visitor_logs').select('location, lat, lng').limit(300);
-            if (data) {
-                // 数据清洗与补全
-                const points = data.map(d => {
-                    if (d.lat && d.lng) return d;
-                    // 尝试补全
-                    for (const [city, coords] of Object.entries(CITY_COORDINATES)) {
-                        if (d.location && d.location.includes(city)) return { ...d, ...coords };
-                    }
-                    return null;
-                }).filter(Boolean);
-
-                // 使用六边形聚合显示热度
-                world.hexBinPointsData(points)
-                    .hexBinPointLat(d => d.lat)
-                    .hexBinPointLng(d => d.lng)
-                    .hexBinResolution(4)
-                    .hexTopColor(() => '#bf5af2')
-                    .hexSideColor(() => 'rgba(191, 90, 242, 0.3)')
-                    .hexAltitude(({ sumWeight }) => Math.log(sumWeight) * 0.08 + 0.05); // 对数高度
-            }
-            
-            // 自动旋转
-            world.controls().autoRotate = true;
-            world.controls().autoRotateSpeed = 0.5;
-            world.controls().enableZoom = false; // 禁用缩放以保持沉浸感
+            body: JSON.stringify({
+              model: profile.model,
+              messages: [
+                { role: 'system', content: "You are Tom Shi's digital twin. Be philosophical yet concise." },
+                { role: 'user', content: prompt }
+              ],
+              stream: false
+            })
+          });
+          const data = await res.json();
+          resultText = data.choices[0].message.content;
+        } else {
+          const res = await fetch(`${profile.url}?key=${profile.key}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+          });
+          const data = await res.json();
+          resultText = data.candidates[0].content.parts[0].text;
         }
-
-        // --- 2. 智能定位与 AI 路由 ---
-        async function locateUser() {
-            let locData = null;
-            
-            // 尝试 ipwho.is
-            try {
-                const res = await fetch('https://ipwho.is/');
-                const data = await res.json();
-                if (data.success) locData = data;
-            } catch(e) {}
-
-            // 降级 db-ip
-            if (!locData) {
-                try {
-                    const res = await fetch('https://api.db-ip.com/v2/free/self');
-                    const data = await res.json();
-                    locData = { 
-                        city: data.city, country: data.countryName, country_code: "XX", 
-                        latitude: null, longitude: null // db-ip free no coords
-                    };
-                } catch(e) {}
-            }
-
-            if (locData) {
-                // 更新 HUD
-                updateHud('LOC', `${locData.city || 'Unknown'}, ${locData.country || 'Earth'}`);
-                
-                // 地球定位
-                if (locData.latitude && locData.longitude) {
-                    world.pointOfView({ lat: locData.latitude, lng: locData.longitude, altitude: 2.0 }, 2000);
-                    world.ringsData([{ lat: locData.latitude, lng: locData.longitude, color: '#30d158' }])
-                         .ringColor(() => '#30d158').ringMaxRadius(5).ringPropagationSpeed(2).ringRepeatPeriod(800);
-                }
-
-                // AI 路由判断
-                const isForeign = locData.country_code !== 'CN' && locData.country_code !== 'XX';
-                // 检查是否是 tomshi.online 域名 (Gemini 限制)
-                const isProdDomain = window.location.hostname.includes('tomshi.online') || window.location.hostname.includes('11s.space');
-                
-                if (isForeign && isProdDomain) {
-                    CONFIG.activeAI = CONFIG.profiles.gemini;
-                    console.log("Routing: Gemini (Foreign IP + Prod Domain)");
-                } else {
-                    CONFIG.activeAI = CONFIG.profiles.siliconflow;
-                    console.log("Routing: SiliconFlow (CN IP or Dev Env)");
-                }
-                updateHud('AI', CONFIG.activeAI.name);
-
-                // 记录访客 (静默)
-                logVisitor(locData);
-            }
+        return resultText;
+      } catch (e) {
+        if (retry) {
+          CONFIG.activeAI = CONFIG.profiles.siliconflow;
+          return await callAI(prompt, false);
         }
+        return 'Connection lost in the void.';
+      }
+    }
 
-        async function logVisitor(data) {
-            await sb.from('visitor_logs').insert({
-                ip: data.ip || 'Unknown',
-                location: `${data.city}, ${data.country}`,
-                lat: data.latitude,
-                lng: data.longitude,
-                device: navigator.userAgent
-            });
+    async function openBox() {
+      const textEl = document.getElementById('quantum-text');
+      const cube = document.querySelector('.cube');
+      textEl.style.opacity = '0.35';
+      textEl.classList.remove('accented');
+      textEl.textContent = 'Observing state...';
+
+      if (cube) cube.style.animationDuration = '0.9s';
+
+      const prompt = 'Generate a very short, deep philosophical sentence about quantum mechanics, existence, or time. Max 15 words.';
+      const text = await callAI(prompt);
+
+      if (cube) cube.style.animationDuration = '16s';
+      textEl.textContent = text;
+      textEl.style.opacity = '1';
+      textEl.classList.add('accented');
+    }
+
+    function initAnimations() {
+      if (typeof gsap === 'undefined' || typeof ScrollTrigger === 'undefined') return;
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      gsap.registerPlugin(ScrollTrigger);
+      ScrollTrigger.create({
+        trigger: '.intro',
+        start: 'top bottom',
+        end: 'bottom top',
+        onEnter: () => {
+          if (!world) return;
+          world.controls().autoRotateSpeed = 1.4;
+          world.pointOfView({ altitude: 1.65 }, 1000);
+        },
+        onLeaveBack: () => {
+          if (!world) return;
+          world.controls().autoRotateSpeed = 0.45;
+          world.pointOfView({ altitude: 2.0 }, 1000);
         }
+      });
+    }
 
-        // --- 3. 交互逻辑 ---
-        function toggleChat() {
-            document.getElementById('chat-panel').classList.toggle('open');
-        }
-
-        async function sendChat() {
-            const input = document.getElementById('chat-input');
-            const body = document.getElementById('chat-body');
-            const text = input.value.trim();
-            if(!text) return;
-
-            // User msg
-            body.innerHTML += `<div class="msg user">${text}</div>`;
-            input.value = '';
-            body.scrollTop = body.scrollHeight;
-
-            // AI Call
-            const response = await callAI(text);
-            body.innerHTML += `<div class="msg ai">${marked.parse(response)}</div>`;
-            body.scrollTop = body.scrollHeight;
-        }
-
-        async function callAI(prompt, retry = true) {
-            const profile = CONFIG.activeAI;
-            try {
-                let resultText;
-                if (profile.name.includes('Qwen')) {
-                    // OpenAI Format
-                    const res = await fetch(profile.url, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${profile.key}` },
-                        body: JSON.stringify({
-                            model: profile.model,
-                            messages: [{role: "system", content: "You are Tom Shi's digital twin. Be philosophical yet concise."}, {role: "user", content: prompt}],
-                            stream: false
-                        })
-                    });
-                    const data = await res.json();
-                    resultText = data.choices[0].message.content;
-                } else {
-                    // Gemini Format
-                    const res = await fetch(`${profile.url}?key=${profile.key}`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-                    });
-                    const data = await res.json();
-                    resultText = data.candidates[0].content.parts[0].text;
-                }
-                return resultText;
-            } catch (e) {
-                console.error(e);
-                if(retry) {
-                    CONFIG.activeAI = CONFIG.profiles.siliconflow; // Failover to Qwen
-                    return await callAI(prompt, false);
-                }
-                return "Connection lost in the void.";
-            }
-        }
-
-        // 薛定谔盒子
-        async function openBox() {
-            const textEl = document.getElementById('quantum-text');
-            textEl.style.opacity = 0;
-            
-            // 旋转加速动画
-            const cube = document.querySelector('.cube');
-            cube.style.animationDuration = '0.5s';
-            
-            const prompt = "Generate a very short, deep philosophical sentence about quantum mechanics, existence, or time. Max 15 words.";
-            const text = await callAI(prompt);
-            
-            cube.style.animationDuration = '10s'; // 恢复
-            textEl.innerText = text;
-            textEl.style.opacity = 1;
-            textEl.style.color = "#bf5af2";
-        }
-
-        // --- 视觉特效 ---
-        function initCursor() {
-            const cursor = document.getElementById('cursor');
-            document.addEventListener('mousemove', e => {
-                cursor.style.left = e.clientX + 'px';
-                cursor.style.top = e.clientY + 'px';
-            });
-            document.querySelectorAll('a, .cube-container, .ai-trigger').forEach(el => {
-                el.addEventListener('mouseenter', () => cursor.classList.add('hover'));
-                el.addEventListener('mouseleave', () => cursor.classList.remove('hover'));
-            });
-        }
-
-        function initAnimations() {
-            gsap.registerPlugin(ScrollTrigger);
-            
-            // 滚动地球视角变化
-            ScrollTrigger.create({
-                trigger: ".intro",
-                start: "top bottom",
-                end: "bottom top",
-                onEnter: () => {
-                    world.controls().autoRotateSpeed = 2.0;
-                    world.pointOfView({ altitude: 1.5 }, 1000);
-                },
-                onLeaveBack: () => {
-                    world.controls().autoRotateSpeed = 0.5;
-                    world.pointOfView({ altitude: 2.0 }, 1000);
-                }
-            });
-        }
-
-        function updateHud(label, text) {
-            if(label === 'LOC') document.getElementById('loc-display').innerText = text;
-            if(label === 'AI') document.getElementById('ai-model-display').innerText = `AI: ${text}`;
-        }
-    </script>
+    function updateHud(label, text) {
+      if (label === 'LOC') {
+        const el = document.getElementById('loc-display');
+        const detail = document.getElementById('loc-detail');
+        if (el) el.textContent = text;
+        if (detail) detail.textContent = text;
+      }
+      if (label === 'AI') {
+        const el = document.getElementById('ai-model-display');
+        const detail = document.getElementById('ai-detail');
+        if (el) el.textContent = text;
+        if (detail) detail.textContent = text;
+      }
+    }
+  </script>
 </body>
 </html>
